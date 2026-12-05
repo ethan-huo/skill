@@ -3,7 +3,7 @@ import type { RepoRef } from '../types'
 import { parseRepoSkillTarget } from './repo-ref'
 import { parseCanonicalGitHubSkillRef } from './skill-ref'
 
-export type GitHubSourceTarget = {
+type GitHubSourceTarget = {
 	kind: 'github'
 	repo: RepoRef
 	skill?: string

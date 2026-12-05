@@ -83,7 +83,7 @@ export type UpdateInput = {
 	progress?: boolean
 }
 
-export type SkillScopeLabel = InstallScope
+type SkillScopeLabel = InstallScope
 
 export type InstalledSkill = {
 	id: string

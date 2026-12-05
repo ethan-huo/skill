@@ -1,3 +1,5 @@
+import { out } from '@celados/argc'
+
 import type { FavoriteListInput } from '../../types'
 
 import { listFavorites } from '../../lib/favorites'
@@ -5,7 +7,7 @@ import { listFavorites } from '../../lib/favorites'
 export async function runFavoriteList(args: { input: FavoriteListInput }) {
 	const favorites = await listFavorites()
 	if (args.input.json) {
-		return `${JSON.stringify(favorites, null, 2)}\n`
+		return out.json(favorites)
 	}
 
 	return favorites

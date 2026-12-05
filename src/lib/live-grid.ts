@@ -14,12 +14,12 @@ export type GridStage =
 	| { kind: 'done'; label: string }
 	| { kind: 'error'; label: string }
 
-export type LiveGridRow = {
+type LiveGridRow = {
 	id: string
 	title: string
 }
 
-export type LiveGridOptions = {
+type LiveGridOptions = {
 	rows: LiveGridRow[]
 	stream?: NodeJS.WritableStream & { isTTY?: boolean; columns?: number }
 	enabled?: boolean

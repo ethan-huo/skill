@@ -22,7 +22,7 @@ type SelectSkillsDependencies = {
 	selectVariant?: (message: string, variants: string[]) => Promise<string>
 }
 
-export type SkillSelection =
+type SkillSelection =
 	| { mode: 'map'; skills: [] }
 	| { mode: 'skills'; skills: SkillCandidate[] }
 

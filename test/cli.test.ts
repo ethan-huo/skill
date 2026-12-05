@@ -1,3 +1,4 @@
+import { createClient, verify } from '@celados/argc'
 import { describe, expect, test } from 'bun:test'
 import {
 	mkdir,
@@ -13,6 +14,7 @@ import { join } from 'node:path'
 
 import { colorizeYaml } from '../src/lib/human-output'
 import { estimateSkillListTokens } from '../src/lib/skill-token-estimate'
+import { router } from '../src/router'
 const repositoryRoot = import.meta.dir.replace(/\/test$/, '')
 
 async function runSkill(
@@ -44,18 +46,47 @@ async function runSkill(
 	return { stdout, stderr, exitCode }
 }
 
-describe('argc v7 CLI contract', () => {
-	test('@schema exposes dotted commands and structured input', async () => {
+describe('argc 13 CLI contract', () => {
+	test('router schema, positionals, and examples pass verify()', async () => {
+		const result = await verify(router, { name: 'skill' })
+
+		expect(result.commands).toBe(11)
+		expect(result.examples).toBeGreaterThan(0)
+	})
+
+	test('createClient(router) runs typed in-process list calls', async () => {
+		const client = createClient(router)
+		const result = await client.list({ scope: 'local' })
+
+		expect(Array.isArray(result.skills)).toBe(true)
+		expect(result.summary.count).toBe(result.skills.length)
+	})
+
+	test('@schema exposes expanded core commands and folds low-frequency commands', async () => {
 		const result = await runSkill(['@schema'])
 
 		expect(result.exitCode).toBe(0)
 		expect(result.stderr).toBe('')
+		expect(result.stdout).toContain('partially folded')
 		expect(result.stdout).toContain('skill <path> "<object>"')
 		expect(result.stdout).toContain("skill <path> - <<'EOF'")
-		expect(result.stdout).toContain('### favorite.*')
+		expect(result.stdout).toContain('### add\n')
+		expect(result.stdout).toContain('### find\n')
+		expect(result.stdout).toContain('### list\n')
+		expect(result.stdout).toContain('### + 2 — folded commands')
+		expect(result.stdout).toContain('remove — ')
+		expect(result.stdout).toContain('update — ')
+		expect(result.stdout).toContain('### favorite.* 5 — ')
 		expect(result.stdout).toMatch(
-			/### install\n[^\n]+\n\{\n\s+repo\?: string\[\]/,
+			/### install\n[^\n]+\n\{[\s\S]*?\brepo\?: string\[\]/,
 		)
+
+		const expanded = await runSkill(['@schema', '{favorite.*,remove,update}'])
+		expect(expanded.exitCode).toBe(0)
+		expect(expanded.stderr).toBe('')
+		expect(expanded.stdout).toContain('### favorite.list\n')
+		expect(expanded.stdout).toContain('### remove\n')
+		expect(expanded.stdout).toContain('### update\n')
 	})
 
 	test('the whole input object may arrive as YAML on stdin', async () => {
@@ -311,6 +342,79 @@ describe('argc v7 CLI contract', () => {
 
 		expect(await process.exited).toBe(0)
 		expect(output).toContain('\x1b[2mskills:\x1b[0m')
+	})
+
+	test('favorite --help shows group help instead of rewriting to a dotted path', async () => {
+		const result = await runSkill(['favorite', '--help'])
+
+		expect(result.exitCode).toBe(0)
+		expect(result.stderr).toBe('')
+		expect(result.stdout).toContain('favorite')
+	})
+
+	test('update exits 1 on CLI partial failures without mutating process.exitCode in createClient', async () => {
+		const root = join(tmpdir(), `skill-cli-update-fail-${crypto.randomUUID()}`)
+		const project = join(root, 'project')
+		const skillsDir = join(project, '.agents', 'skills')
+		await mkdir(skillsDir, { recursive: true })
+		await writeFile(
+			join(skillsDir, 'manifest.json'),
+			JSON.stringify({
+				version: 3,
+				items: [
+					{
+						type: 'skills',
+						repo: 'acme/missing-repo',
+						skills: [{ id: 'demo', source: 'demo' }],
+					},
+				],
+			}),
+		)
+
+		const gitEnv = {
+			HOME: root,
+			GIT_ALLOW_PROTOCOL: 'file',
+			GIT_CONFIG_COUNT: '1',
+			GIT_CONFIG_KEY_0: `url.file://${join(root, 'does-not-exist')}.insteadOf`,
+			GIT_CONFIG_VALUE_0: 'https://github.com/acme/missing-repo.git',
+		}
+
+		try {
+			const cliResult = await runSkill(
+				['update', '--concurrency', '1', '--no-progress'],
+				project,
+				gitEnv,
+			)
+			expect(cliResult.exitCode).toBe(1)
+			const parsed = Bun.YAML.parse(cliResult.stdout) as {
+				failures: Array<{ id: string }>
+			}
+			expect(parsed.failures).toHaveLength(1)
+			expect(parsed.failures[0]!.id).toBe('repo:acme/missing-repo')
+
+			const script = [
+				`import { createClient } from '@celados/argc';`,
+				`import { router } from ${JSON.stringify(join(repositoryRoot, 'src', 'router.ts'))};`,
+				`process.chdir(${JSON.stringify(project)});`,
+				`const client = createClient(router);`,
+				`const res = await client.update({ concurrency: 1, progress: false });`,
+				`console.log(JSON.stringify({ failures: res.failures.length, exitCode: process.exitCode ?? 0 }));`,
+			].join('\n')
+			const proc = Bun.spawn(['bun', '-e', script], {
+				cwd: repositoryRoot,
+				env: { ...Bun.env, ...gitEnv },
+				stdout: 'pipe',
+				stderr: 'pipe',
+			})
+			const [stdout, exitCode] = await Promise.all([
+				new Response(proc.stdout).text(),
+				proc.exited,
+			])
+			expect(exitCode).toBe(0)
+			expect(JSON.parse(stdout)).toEqual({ failures: 1, exitCode: 0 })
+		} finally {
+			await rm(root, { recursive: true, force: true })
+		}
 	})
 
 	test('add rejects local paths through the real CLI', async () => {

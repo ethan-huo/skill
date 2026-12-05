@@ -152,10 +152,6 @@ export async function runUpdate(args: { input: UpdateInput }) {
 		await writeScopeManifest('local', process.cwd(), manifest)
 	}
 
-	if (failures.length > 0) {
-		process.exitCode = 1
-	}
-
 	return {
 		repos: repoOutcomes.map((outcome) => ({
 			repo: `${outcome.repo.owner}/${outcome.repo.repo}`,

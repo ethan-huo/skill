@@ -42,16 +42,14 @@ export type ProjectManifestSkillsItem = {
 	skills: ManifestSkill[]
 }
 
-export type ProjectManifestMapItem = {
+type ProjectManifestMapItem = {
 	type: 'map'
 	repo: string
 	// Written by the caller; never derived from upstream.
 	description?: string
 }
 
-export type ProjectManifestItem =
-	| ProjectManifestSkillsItem
-	| ProjectManifestMapItem
+type ProjectManifestItem = ProjectManifestSkillsItem | ProjectManifestMapItem
 
 export type ProjectManifest = {
 	version: 3

@@ -5,7 +5,7 @@ type SkillFrontmatter = {
 	description?: unknown
 }
 
-export type SkillFrontmatterMetadata = {
+type SkillFrontmatterMetadata = {
 	name: string
 	description: string
 }
