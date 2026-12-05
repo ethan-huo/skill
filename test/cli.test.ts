@@ -344,6 +344,79 @@ describe('argc 13 CLI contract', () => {
 		expect(output).toContain('\x1b[2mskills:\x1b[0m')
 	})
 
+	test('favorite --help shows group help instead of rewriting to a dotted path', async () => {
+		const result = await runSkill(['favorite', '--help'])
+
+		expect(result.exitCode).toBe(0)
+		expect(result.stderr).toBe('')
+		expect(result.stdout).toContain('favorite')
+	})
+
+	test('update exits 1 on CLI partial failures without mutating process.exitCode in createClient', async () => {
+		const root = join(tmpdir(), `skill-cli-update-fail-${crypto.randomUUID()}`)
+		const project = join(root, 'project')
+		const skillsDir = join(project, '.agents', 'skills')
+		await mkdir(skillsDir, { recursive: true })
+		await writeFile(
+			join(skillsDir, 'manifest.json'),
+			JSON.stringify({
+				version: 3,
+				items: [
+					{
+						type: 'skills',
+						repo: 'acme/missing-repo',
+						skills: [{ id: 'demo', source: 'demo' }],
+					},
+				],
+			}),
+		)
+
+		const gitEnv = {
+			HOME: root,
+			GIT_ALLOW_PROTOCOL: 'file',
+			GIT_CONFIG_COUNT: '1',
+			GIT_CONFIG_KEY_0: `url.file://${join(root, 'does-not-exist')}.insteadOf`,
+			GIT_CONFIG_VALUE_0: 'https://github.com/acme/missing-repo.git',
+		}
+
+		try {
+			const cliResult = await runSkill(
+				['update', '--concurrency', '1', '--no-progress'],
+				project,
+				gitEnv,
+			)
+			expect(cliResult.exitCode).toBe(1)
+			const parsed = Bun.YAML.parse(cliResult.stdout) as {
+				failures: Array<{ id: string }>
+			}
+			expect(parsed.failures).toHaveLength(1)
+			expect(parsed.failures[0]!.id).toBe('repo:acme/missing-repo')
+
+			const script = [
+				`import { createClient } from '@celados/argc';`,
+				`import { router } from ${JSON.stringify(join(repositoryRoot, 'src', 'router.ts'))};`,
+				`process.chdir(${JSON.stringify(project)});`,
+				`const client = createClient(router);`,
+				`const res = await client.update({ concurrency: 1, progress: false });`,
+				`console.log(JSON.stringify({ failures: res.failures.length, exitCode: process.exitCode ?? 0 }));`,
+			].join('\n')
+			const proc = Bun.spawn(['bun', '-e', script], {
+				cwd: repositoryRoot,
+				env: { ...Bun.env, ...gitEnv },
+				stdout: 'pipe',
+				stderr: 'pipe',
+			})
+			const [stdout, exitCode] = await Promise.all([
+				new Response(proc.stdout).text(),
+				proc.exited,
+			])
+			expect(exitCode).toBe(0)
+			expect(JSON.parse(stdout)).toEqual({ failures: 1, exitCode: 0 })
+		} finally {
+			await rm(root, { recursive: true, force: true })
+		}
+	})
+
 	test('add rejects local paths through the real CLI', async () => {
 		const root = join(tmpdir(), `skill-cli-fs-${crypto.randomUUID()}`)
 		const source = join(root, 'agents', 'skills', 'cx')

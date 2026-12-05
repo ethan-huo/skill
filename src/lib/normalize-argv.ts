@@ -7,7 +7,7 @@ const VARIADIC_COMMANDS: Readonly<Record<string, VariadicCommand>> = {
 	'favorite.add': { field: 'ids', valueFlags: new Set() },
 	'favorite.install': { field: 'ids', valueFlags: new Set() },
 	'favorite.remove': { field: 'ids', valueFlags: new Set() },
-	install: { field: 'repo', valueFlags: new Set(['skills']) },
+	install: { field: 'repo', valueFlags: new Set(['skills', 'description']) },
 	remove: { field: 'repo', valueFlags: new Set() },
 }
 
@@ -32,7 +32,7 @@ function normalizeAliases(argv: string[]): string[] {
 }
 
 function normalizeCommandPath(argv: string[]): string[] {
-	if (argv[0] !== 'favorite' || argv.length < 2) {
+	if (argv[0] !== 'favorite' || argv.length < 2 || argv[1]?.startsWith('-')) {
 		return argv
 	}
 

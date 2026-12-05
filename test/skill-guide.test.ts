@@ -22,7 +22,7 @@ describe('agent guide (src/index.md)', () => {
 			for (const name of selector.replace(/^\{|\}$/g, '').split(',')) {
 				expect(roots.has(name.replace(/\.\*$/, ''))).toBe(true)
 			}
-			expect(() => selectSchema(router, selector)).not.toThrow()
+			expect(selectSchema(router, selector).empty).toBe(false)
 		}
 	})
 })
