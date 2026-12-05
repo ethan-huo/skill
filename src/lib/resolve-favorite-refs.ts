@@ -3,7 +3,7 @@ import type { FavoriteRef } from '../types'
 import { favoriteIdentityKey } from './favorite-key'
 import { parseFavoriteRef } from './repo-ref'
 
-export type ResolveFavoriteRefsResult = {
+type ResolveFavoriteRefsResult = {
 	matched: FavoriteRef[]
 	unmatched: string[]
 }

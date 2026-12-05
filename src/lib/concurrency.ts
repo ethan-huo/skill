@@ -9,7 +9,7 @@
  * `update` command needs and we don't want to take a `p-limit` dep just for
  * this. Tested via `test/concurrency.test.ts`.
  */
-export type SettledResult<R> =
+type SettledResult<R> =
 	| { status: 'fulfilled'; value: R; index: number }
 	| { status: 'rejected'; reason: unknown; index: number }
 

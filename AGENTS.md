@@ -19,7 +19,7 @@
 ## Architecture
 
 - `src/cli.ts` 只做入口装配和极轻量 argv 归一化，不承载业务规则。
-- `src/schema.ts` 是 CLI 公共契约的一部分；命令名、参数、example、帮助文案都在这里收口。
+- `src/router.ts` 是 CLI 公共契约与命令装配入口；命令名、参数、可见性、example、帮助文案都在这里收口。
 - `src/commands/*` 做 orchestration，不要把解析、diff、路径规则、远程协议细节继续堆进去。
 - `src/lib/*` 放可复用逻辑；优先把纯决策和 effectful shell/file/network 操作拆开。
 - 公开行为变更或 bug 修复应有对应的行为或回归测试；先检查 `test/*` 的现有覆盖，只补缺失的验证。
@@ -32,7 +32,7 @@
 
 涉及 CLI 契约的改动，默认一起检查这些面：
 
-- `src/schema.ts`
+- `src/router.ts`
 - `src/types.ts`
 - 对应 `src/commands/*`
 - 对应 `src/lib/*`

@@ -43,7 +43,7 @@ export async function listInstalledSkills(
 }
 
 // Keep routers out of the individual-skill inventory used by install and remove.
-export type InstalledMap = Pick<
+type InstalledMap = Pick<
 	InstalledSkill,
 	'name' | 'description' | 'scope' | 'installRoot'
 > & {

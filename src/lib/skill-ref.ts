@@ -3,7 +3,7 @@ import type { ManifestSkill } from './project-manifest'
 
 import { parseRepoRef } from './repo-ref'
 
-export type CanonicalGitHubSkillRef = {
+type CanonicalGitHubSkillRef = {
 	kind: 'github'
 	repo: RepoRef
 	sourcePath: string

@@ -3,7 +3,7 @@ import type { FavoriteRef, RepoRef, SkillSelector } from '../types'
 import { repoIdentityKey } from './favorite-key'
 import { parseRepoRef } from './repo-ref'
 
-export type FavoriteInstallGroup = {
+type FavoriteInstallGroup = {
 	repo: RepoRef
 	selectors: SkillSelector[]
 	promptForSelection: boolean

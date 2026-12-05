@@ -1,3 +1,4 @@
+import { createClient, verify } from '@celados/argc'
 import { describe, expect, test } from 'bun:test'
 import {
 	mkdir,
@@ -13,6 +14,7 @@ import { join } from 'node:path'
 
 import { colorizeYaml } from '../src/lib/human-output'
 import { estimateSkillListTokens } from '../src/lib/skill-token-estimate'
+import { router } from '../src/router'
 const repositoryRoot = import.meta.dir.replace(/\/test$/, '')
 
 async function runSkill(
@@ -44,18 +46,47 @@ async function runSkill(
 	return { stdout, stderr, exitCode }
 }
 
-describe('argc v7 CLI contract', () => {
-	test('@schema exposes dotted commands and structured input', async () => {
+describe('argc 13 CLI contract', () => {
+	test('router schema, positionals, and examples pass verify()', async () => {
+		const result = await verify(router, { name: 'skill' })
+
+		expect(result.commands).toBe(11)
+		expect(result.examples).toBeGreaterThan(0)
+	})
+
+	test('createClient(router) runs typed in-process list calls', async () => {
+		const client = createClient(router)
+		const result = await client.list({ scope: 'local' })
+
+		expect(Array.isArray(result.skills)).toBe(true)
+		expect(result.summary.count).toBe(result.skills.length)
+	})
+
+	test('@schema exposes expanded core commands and folds low-frequency commands', async () => {
 		const result = await runSkill(['@schema'])
 
 		expect(result.exitCode).toBe(0)
 		expect(result.stderr).toBe('')
+		expect(result.stdout).toContain('partially folded')
 		expect(result.stdout).toContain('skill <path> "<object>"')
 		expect(result.stdout).toContain("skill <path> - <<'EOF'")
-		expect(result.stdout).toContain('### favorite.*')
+		expect(result.stdout).toContain('### add\n')
+		expect(result.stdout).toContain('### find\n')
+		expect(result.stdout).toContain('### list\n')
+		expect(result.stdout).toContain('### + 2 — folded commands')
+		expect(result.stdout).toContain('remove — ')
+		expect(result.stdout).toContain('update — ')
+		expect(result.stdout).toContain('### favorite.* 5 — ')
 		expect(result.stdout).toMatch(
-			/### install\n[^\n]+\n\{\n\s+repo\?: string\[\]/,
+			/### install\n[^\n]+\n\{[\s\S]*?\brepo\?: string\[\]/,
 		)
+
+		const expanded = await runSkill(['@schema', '{favorite.*,remove,update}'])
+		expect(expanded.exitCode).toBe(0)
+		expect(expanded.stderr).toBe('')
+		expect(expanded.stdout).toContain('### favorite.list\n')
+		expect(expanded.stdout).toContain('### remove\n')
+		expect(expanded.stdout).toContain('### update\n')
 	})
 
 	test('the whole input object may arrive as YAML on stdin', async () => {

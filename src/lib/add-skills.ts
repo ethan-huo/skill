@@ -42,27 +42,27 @@ import { selectSkills } from './select-skills'
 import { writeProjectSkillMap } from './skill-map'
 import { formatGitHubSkillId } from './skill-ref'
 
-export type RepoSkillsInstallResult = {
+type RepoSkillsInstallResult = {
 	kind: 'skills'
 	installRoot: string
 	installedSkills: SkillCandidate[]
 	skipped: SkippedSkill[]
 }
 
-export type SkippedSkill = {
+type SkippedSkill = {
 	skill: string
 	reason: 'already-installed-in-global' | 'already-installed-in-project'
 }
 
 type SkillsInstallEffectResult = Omit<RepoSkillsInstallResult, 'kind'>
 
-export type RepoMapInstallResult = {
+type RepoMapInstallResult = {
 	kind: 'map'
 	installRoot: string
 	mappedSkills: SkillCandidate[]
 }
 
-export type RepoInstallResult = RepoSkillsInstallResult | RepoMapInstallResult
+type RepoInstallResult = RepoSkillsInstallResult | RepoMapInstallResult
 
 export async function installRepoSkills(options: {
 	cwd: string
