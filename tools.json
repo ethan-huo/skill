@@ -1,0 +1,11 @@
+{
+	"tools": [
+		{
+			"name": "skill",
+			"method": "gh-release",
+			"repo": "ethan-huo/skill",
+			"verify": "skill --version",
+			"note": "Apple skill manager. WARNING: `skill update` updates skill caches, NOT the binary — upgrade the binary via this installer."
+		}
+	]
+}
