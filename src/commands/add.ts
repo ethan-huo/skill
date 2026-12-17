@@ -1,9 +1,12 @@
+import * as v from 'valibot'
+
 import type { AddInput } from '../types'
 
 import { installRepoSkills } from '../lib/add-skills'
 import { formatGitHubSkillId } from '../lib/skill-ref'
 import { parseSkillSelectors } from '../lib/skill-selector'
 import { resolveSourceTarget } from '../lib/source-ref'
+import { scoped } from './shared'
 
 export async function runAdd(args: { input: AddInput }) {
 	const input = args.input
@@ -61,3 +64,41 @@ function normalizeSelectors(value: string, shorthandSkill?: string) {
 		`Conflicting skill selectors: repo shorthand requested "${shorthandSkill}" but --skills provided "${value}".`,
 	)
 }
+
+export default scoped.command(
+	{
+		description: 'Install skills from a GitHub repository',
+		examples: [
+			`skill add "{ repo: 'pbakaus/impeccable/audit' }"`,
+			`skill add "{ repo: 'ethan-huo/agents', skills: 'core/{cx,fp-thinking},codex/pacer' }"`,
+		],
+		positional: ['repo'],
+		input: v.object({
+			repo: v.pipe(
+				v.string(),
+				v.description(
+					'GitHub repository ref (owner/repo, owner/repo/skill) or canonical gh:<owner>/<repo>/<source-path> skill ID',
+				),
+			),
+			skills: v.optional(
+				v.pipe(
+					v.string(),
+					v.description(
+						'Select skills with skill, variant/skill, or variant/{skill,...} expressions',
+					),
+				),
+				'',
+			),
+			description: v.optional(
+				v.pipe(
+					v.string(),
+					v.description(
+						'Repo map description you write: what the skills do + "Use when ..." triggers (60-1024 chars). Required for a map; reused from the manifest on update.',
+					),
+				),
+				'',
+			),
+		}),
+	},
+	runAdd,
+)

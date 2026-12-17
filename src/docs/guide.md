@@ -1,16 +1,20 @@
-# skill
+---
+description: How to choose, install, map, update and remove agent skills with the skill CLI — read before your first install.
+---
+
+# skill guide
 
 Installs agent skills from GitHub into the current project (`.agents/skills`) or the user's global root. The job is to get the right few skills into this project with the least machinery, not to exercise every command.
 
-Read the section for your task, then only that slice: `skill @schema add`, or several at once with `skill @schema '{add,list}'`. Success is YAML on stdout; progress and prompts go to stderr.
+Read the section for your task, then only that slice: `skill @doc.peek 'commands.md::add'`, or several at once with `skill @doc.peek 'commands.md::{add,list}'`. Success is YAML on stdout; progress and prompts go to stderr.
 
-## Choosing what to install — '{favorite.*,list,find}'
+## Choosing what to install
 
 - Read the project first: stack, runtime, framework, and what `.agents/skills` already holds. `list` returns each installed skill's `file` path; read it before installing a duplicate.
 - Start from the user's favorites (`favorite.list`), not search. Pick a small relevant set.
 - `find` only when favorites don't cover the task, the user asks to browse, or you need a candidate to propose for favoriting.
 
-## Installing — '{add,install}'
+## Installing
 
 - Local by default. `global` only when the user wants a cross-project install; if a local install collides with a global one of the same repo, ask which stays the source of truth.
 - Be non-interactive: pass `skills`. `add` with only `repo` may prompt, and `favorite.install` without `ids` opens a selector.
@@ -18,7 +22,7 @@ Read the section for your task, then only that slice: `skill @schema add`, or se
 - If the repo exposes several logical skills or variants, rerun with `skills: 'skill,variant/{skill,...}'`, or use a map.
 - Verify with `skill list` when the user asked for concrete setup.
 
-## Repo maps — install
+## Repo maps
 
 A map is one project-local synthetic skill for a broad catalog; it routes to upstream files with `ctx read github://owner/repo/<path>`. Use `install` with `map: true` when the user wants coverage from a multi-skill repo and no single target; don't install a pile of separate skills instead. `map` and `skills` are mutually exclusive, and a non-interactive install must choose one. **You must write the map's description yourself** from the repo's real contents (read its skills first): what they do, then `Use when …` triggers (60–1024 chars). It is never derived from GitHub, skill names, or upstream text, and a missing or name-list description fails the install.
 
@@ -28,7 +32,7 @@ skill install "{ repo: ['rorkai/app-store-connect-cli-skills'], map: true, descr
 
 The description is pinned in `.agents/skills/manifest.json`; `update` and restores reuse it. Change it by re-installing with a new `description`. `list` reports maps lacking a valid description under `problems` with a `fix` command. Project-scope `update` regenerates recorded maps.
 
-## Maintenance — '{update,remove,favorite.*}'
+## Maintenance
 
 Only when the user asks; don't churn installed skills or favorites unprompted.
 

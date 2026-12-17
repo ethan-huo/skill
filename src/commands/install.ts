@@ -1,3 +1,5 @@
+import * as v from 'valibot'
+
 import type { InstallInput } from '../types'
 
 import { installRepoSkills } from '../lib/add-skills'
@@ -9,6 +11,7 @@ import {
 import { formatGitHubSkillId } from '../lib/skill-ref'
 import { parseSkillSelectors } from '../lib/skill-selector'
 import { resolveSourceTarget } from '../lib/source-ref'
+import { scoped } from './shared'
 
 export async function runInstall(args: { input: InstallInput }) {
 	const input = args.input
@@ -123,3 +126,53 @@ function normalizeSelectors(value: string, shorthandSkill?: string) {
 		`Conflicting skill selectors: repo shorthand requested "${shorthandSkill}" but --skills provided "${value}".`,
 	)
 }
+
+export default scoped.command(
+	{
+		description:
+			'Install GitHub skills, or restore links from the scope manifest',
+		examples: [
+			`skill install "{ repo: ['ethan-huo/agents'], skills: 'cx,fp-thinking' }"`,
+			`skill install "{ repo: ['Owl-Listener/designer-skills'], map: true, description: 'Design critique, color, type and layout skills. Use when reviewing or building UI visuals.' }"`,
+		],
+		input: v.object({
+			repo: v.optional(
+				v.pipe(
+					v.array(v.string()),
+					v.description(
+						'GitHub repository ref or canonical gh: skill ID; at most one source is accepted',
+					),
+				),
+				[],
+			),
+			skills: v.optional(
+				v.pipe(
+					v.string(),
+					v.description(
+						'Select skills with skill, variant/skill, or variant/{skill,...} expressions',
+					),
+				),
+				'',
+			),
+			map: v.optional(
+				v.pipe(
+					v.boolean(),
+					v.description(
+						'Install a repo map: one routing skill for the whole repo',
+					),
+				),
+				false,
+			),
+			description: v.optional(
+				v.pipe(
+					v.string(),
+					v.description(
+						'Repo map description you write: what the skills do + "Use when ..." triggers (60-1024 chars). Required for a map; reused from the manifest on update.',
+					),
+				),
+				'',
+			),
+		}),
+	},
+	runInstall,
+)

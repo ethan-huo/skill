@@ -101,7 +101,7 @@ skill favorite remove owner/repo owner/repo/skill
 
 ## Command Reference
 
-`skill @schema` is the agent contract. Agent calls use dotted command paths and one
+`skill --help` → `skill @doc.list` → `skill @doc.peek 'commands.md::<command>'` is the agent contract. Agent calls use dotted command paths and one
 quoted object literal:
 
 ```bash
@@ -239,14 +239,14 @@ Favorites:
 
 ## Agent Integration
 
-This repository ships with an agent-facing skill. [src/index.md](src/index.md)
-is the source of truth, served by `skill @skill`.
+This repository ships with an agent-facing skill. [src/docs/guide.md](src/docs/guide.md)
+is compiled into the binary and served by `skill @doc.peek guide.md`.
 [skills/skill/SKILL.md](skills/skill/SKILL.md) routes matching intent directly
-to that command; its body is only a harness fallback.
+to `skill --help`; its body is only a harness fallback.
 
 That skill is intentionally narrower than this README. It teaches agents the main workflow:
 
-1. inspect `skill @schema` first to learn the command surface
+1. run `skill --help`, then `skill @doc.toc commands.md` to learn the command surface
 2. read project context
 3. inspect favorites
 4. pick a small set of relevant skills

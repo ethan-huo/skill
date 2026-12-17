@@ -1,9 +1,11 @@
 import { resolve } from 'node:path'
+import * as v from 'valibot'
 
 import type { ListInput } from '../types'
 
 import { listInstalledMaps, listInstalledSkills } from '../lib/installed-skills'
 import { estimateSkillListTokens } from '../lib/skill-token-estimate'
+import { base } from './shared'
 
 export async function runList(args: { input: ListInput }) {
 	const installed = (
@@ -38,3 +40,14 @@ export async function runList(args: { input: ListInput }) {
 		},
 	}
 }
+
+export default base.command(
+	{
+		description:
+			'List local and global installed skills with absolute SKILL.md file paths',
+		input: v.object({
+			scope: v.optional(v.picklist(['global', 'local'])),
+		}),
+	},
+	runList,
+)

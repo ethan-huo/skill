@@ -1,3 +1,5 @@
+import * as v from 'valibot'
+
 import type { ManifestSkill, ProjectManifest } from '../lib/project-manifest'
 import type {
 	InstallScope,
@@ -8,6 +10,7 @@ import type {
 } from '../types'
 
 import { pMapLimit } from '../lib/concurrency'
+import { markPartialFailure } from '../lib/exit-status'
 import { shallowCloneRepo } from '../lib/git'
 import { linkInstalledSkills, removeVisibleSkillAliases } from '../lib/install'
 import { seedGlobalManifestFromVisibleLinks } from '../lib/installed-skills'
@@ -31,6 +34,7 @@ import {
 } from '../lib/project-skills'
 import { parseRepoRef } from '../lib/repo-ref'
 import { updateSourceRepo } from '../lib/source-skills'
+import { base } from './shared'
 
 type RepoOutcome = {
 	kind: 'repo'
@@ -486,3 +490,23 @@ function toInstalledCandidates(
 			displayLabel: skill,
 		}))
 }
+
+export default base.command(
+	{
+		description:
+			'Update shared source skill caches and reconcile visible links',
+		visibility: 'fold',
+		input: v.object({
+			concurrency: v.optional(v.pipe(v.number(), v.minValue(1)), 8),
+			progress: v.optional(
+				v.pipe(v.boolean(), v.description('Show progress on stderr')),
+				true,
+			),
+		}),
+	},
+	async (args) => {
+		const result = await runUpdate(args)
+		if (result.failures.length > 0) markPartialFailure()
+		return result
+	},
+)

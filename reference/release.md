@@ -9,7 +9,7 @@ This repo publishes GitHub Releases from version tags. It does not use npm publi
 - `.github/workflows/release.yml` validates that the pushed tag exactly matches `package.json`.
 - The release workflow runs `bun install`, `bun run check`, and `bun run build`.
 - Private `@celados` dependencies use the repository Actions secret `NPM_TOKEN`.
-- `scripts/build.sh` bundles the CLI into `dist/skill`.
+- `bun run build` (`vp build`, the `@celados/argc/vite` plugin) compiles the docs and bundles the CLI into `dist/skill`.
 - The workflow creates a non-draft, non-prerelease GitHub Release and uploads `dist/skill`.
 
 ## Normal Flow

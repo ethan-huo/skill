@@ -18,9 +18,11 @@
 
 ## Architecture
 
-- `src/cli.ts` 只做入口装配和极轻量 argv 归一化，不承载业务规则。
-- `src/router.ts` 是 CLI 公共契约与命令装配入口；命令名、参数、可见性、example、帮助文案都在这里收口。
-- `src/commands/*` 做 orchestration，不要把解析、diff、路径规则、远程协议细节继续堆进去。
+- `src/main.ts` 只做入口装配和极轻量 argv 归一化，不承载业务规则。
+- `src/index.ts` 是唯一的 `defineArgc` 声明：命令按文件懒加载，`--help` / `@doc.*` 不加载任何命令；`summary` ≤ 1.5 KB。
+- `src/commands/*` 的 default export 是该命令（或 `favorite/index.ts` 的 group）的公共契约：命令名、参数、可见性、example、帮助文案都在这里收口；`runX` 做 orchestration，不要把解析、diff、路径规则、远程协议细节继续堆进去。
+- `src/docs/*.md` 是编译期 `@doc` 文档（OKF frontmatter `description:`），`commands.md` 由构建从命令投影。
+- `--help` / `@doc.*` 只在构建产物 `dist/skill` 里可用；`bun run src/main.ts <cmd>` 只跑命令。
 - `src/lib/*` 放可复用逻辑；优先把纯决策和 effectful shell/file/network 操作拆开。
 - 公开行为变更或 bug 修复应有对应的行为或回归测试；先检查 `test/*` 的现有覆盖，只补缺失的验证。
 
@@ -32,9 +34,9 @@
 
 涉及 CLI 契约的改动，默认一起检查这些面：
 
-- `src/router.ts`
+- `src/index.ts`、`src/docs/*.md`
 - `src/types.ts`
-- 对应 `src/commands/*`
+- 对应 `src/commands/*`（含其 default export 的契约）
 - 对应 `src/lib/*`
 - 相关 `test/*.test.ts`
 - `README.md`
@@ -54,7 +56,8 @@ bun test
 如果改动影响公开行为，优先再补一条真实 CLI 冒烟，例如：
 
 ```bash
-bun run src/cli.ts find seo
+bun run src/main.ts find seo
+bun run build && dist/skill --help
 ```
 
 ## Local install after every change
@@ -67,7 +70,7 @@ user does not watch for this, so do it without being asked:
 1. After the release workflow for your change succeeds, check whether the tool is
    installed: `command -v skill`. If it is not, stop here.
 2. Run `hq tool.update "{ tools: ['skill'] }"`. It prints `before -> after`.
-3. Check your change with the installed binary, for example `skill @schema` or the
+3. Check your change with the installed binary, for example `skill --help` or the
    command you changed.
 4. Put the `before -> after` line in your final report.
 

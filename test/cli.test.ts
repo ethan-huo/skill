@@ -1,5 +1,5 @@
 import { createClient, verify } from '@celados/argc'
-import { describe, expect, test } from 'bun:test'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import {
 	mkdir,
 	mkdtemp,
@@ -14,7 +14,7 @@ import { join } from 'node:path'
 
 import { colorizeYaml } from '../src/lib/human-output'
 import { estimateSkillListTokens } from '../src/lib/skill-token-estimate'
-import { router } from '../src/router'
+import { router } from './support/router'
 const repositoryRoot = import.meta.dir.replace(/\/test$/, '')
 
 async function runSkill(
@@ -24,7 +24,7 @@ async function runSkill(
 	stdin?: string,
 ) {
 	const process = Bun.spawn(
-		['bun', 'run', join(repositoryRoot, 'src', 'cli.ts'), ...args],
+		['bun', 'run', join(repositoryRoot, 'src', 'main.ts'), ...args],
 		{
 			cwd,
 			stdin: stdin === undefined ? 'ignore' : new TextEncoder().encode(stdin),
@@ -46,7 +46,39 @@ async function runSkill(
 	return { stdout, stderr, exitCode }
 }
 
-describe('argc 13 CLI contract', () => {
+const distEntry = join(repositoryRoot, 'dist', 'skill')
+
+// --help and @doc.* are compiled by the Vite build: run the built bundle.
+async function runDist(args: string[]) {
+	const process = Bun.spawn([distEntry, ...args], {
+		cwd: repositoryRoot,
+		stdin: 'ignore',
+		env: { ...Bun.env, NO_COLOR: '1' },
+		stdout: 'pipe',
+		stderr: 'pipe',
+	})
+	const [stdout, stderr, exitCode] = await Promise.all([
+		new Response(process.stdout).text(),
+		new Response(process.stderr).text(),
+		process.exited,
+	])
+	return { stdout, stderr, exitCode }
+}
+
+beforeAll(async () => {
+	const build = Bun.spawn(['bun', 'run', 'build'], {
+		cwd: repositoryRoot,
+		stdout: 'ignore',
+		stderr: 'pipe',
+	})
+	const [stderr, exitCode] = await Promise.all([
+		new Response(build.stderr).text(),
+		build.exited,
+	])
+	if (exitCode !== 0) throw new Error(`build failed:\n${stderr}`)
+}, 120_000)
+
+describe('argc 15 CLI contract', () => {
 	test('router schema, positionals, and examples pass verify()', async () => {
 		const result = await verify(router, { name: 'skill' })
 
@@ -62,31 +94,51 @@ describe('argc 13 CLI contract', () => {
 		expect(result.summary.count).toBe(result.skills.length)
 	})
 
-	test('@schema exposes expanded core commands and folds low-frequency commands', async () => {
-		const result = await runSkill(['@schema'])
+	test('--help leads with the summary and lists commands', async () => {
+		const result = await runDist(['--help'])
 
 		expect(result.exitCode).toBe(0)
 		expect(result.stderr).toBe('')
-		expect(result.stdout).toContain('partially folded')
-		expect(result.stdout).toContain('skill <path> "<object>"')
-		expect(result.stdout).toContain("skill <path> - <<'EOF'")
-		expect(result.stdout).toContain('### add\n')
-		expect(result.stdout).toContain('### find\n')
-		expect(result.stdout).toContain('### list\n')
-		expect(result.stdout).toContain('### + 2 — folded commands')
-		expect(result.stdout).toContain('remove — ')
-		expect(result.stdout).toContain('update — ')
-		expect(result.stdout).toContain('### favorite.* 5 — ')
-		expect(result.stdout).toMatch(
-			/### install\n[^\n]+\n\{[\s\S]*?\brepo\?: string\[\]/,
-		)
+		expect(result.stdout).toContain('skill @doc.peek guide.md')
+		expect(result.stdout).toContain('- `add` — ')
+		expect(result.stdout).toContain('- `favorite.*` (5) — ')
+		expect(result.stdout).toContain('- `remove`, `update` (folded)')
+	})
 
-		const expanded = await runSkill(['@schema', '{favorite.*,remove,update}'])
-		expect(expanded.exitCode).toBe(0)
-		expect(expanded.stderr).toBe('')
-		expect(expanded.stdout).toContain('### favorite.list\n')
-		expect(expanded.stdout).toContain('### remove\n')
-		expect(expanded.stdout).toContain('### update\n')
+	test('@doc.list names guide.md and commands.md', async () => {
+		const result = await runDist(['@doc.list'])
+
+		expect(result.exitCode).toBe(0)
+		expect(result.stdout).toContain('`guide.md`')
+		expect(result.stdout).toContain('`commands.md` (11 commands)')
+	})
+
+	test('@doc.toc commands.md folds low-frequency commands; @doc.peek expands them', async () => {
+		const toc = await runDist(['@doc.toc', 'commands.md'])
+		expect(toc.exitCode).toBe(0)
+		expect(toc.stdout).toContain('- `install` — ')
+		expect(toc.stdout).toContain('- `remove`, `update` (folded)')
+
+		const peek = await runDist(['@doc.peek', 'commands.md::{favorite,remove}'])
+		expect(peek.exitCode).toBe(0)
+		expect(peek.stdout).toContain('`favorite.list`')
+		expect(peek.stdout).toContain('## `skill remove`')
+	})
+
+	test('every @doc.peek ref in guide.md resolves', async () => {
+		const guide = await readFile(
+			join(repositoryRoot, 'src/docs/guide.md'),
+			'utf8',
+		)
+		const refs = [...guide.matchAll(/skill @doc\.peek '([^']+)'/g)].map(
+			(m) => m[1]!,
+		)
+		expect(refs.length).toBeGreaterThan(0)
+		for (const ref of refs) {
+			const result = await runDist(['@doc.peek', ref])
+			expect(result.exitCode).toBe(0)
+			expect(result.stderr).toBe('')
+		}
 	})
 
 	test('the whole input object may arrive as YAML on stdin', async () => {
@@ -97,8 +149,11 @@ describe('argc 13 CLI contract', () => {
 			expect(result.exitCode).toBe(0)
 
 			const bad = await runSkill(['list', '-'], cwd, {}, 'scope: [\n')
-			expect(bad.exitCode).toBe(1)
-			expect(bad.stdout + bad.stderr).toContain('BAD_INPUT')
+			expect(bad.exitCode).toBe(64)
+			expect(bad.stderr).toBe('')
+			expect(Bun.YAML.parse(bad.stdout)).toMatchObject({
+				$skill: { error: { code: 'BAD_INPUT' } },
+			})
 		} finally {
 			await rm(cwd, { recursive: true, force: true })
 		}
@@ -295,8 +350,13 @@ describe('argc 13 CLI contract', () => {
 			['list', "{ scope: 'all' }"],
 		]) {
 			const result = await runSkill(args)
-			expect(result.exitCode).not.toBe(0)
-			expect(result.stderr).toContain('scope')
+			expect(result.exitCode).toBe(64)
+			expect(result.stderr).toBe('')
+			expect(Bun.YAML.parse(result.stdout)).toMatchObject({
+				$skill: {
+					error: { code: 'INVALID_INPUT', issues: [{ at: 'scope' }] },
+				},
+			})
 		}
 	})
 
@@ -328,7 +388,7 @@ describe('argc 13 CLI contract', () => {
 			},
 		})
 		const process = Bun.spawn(
-			['bun', 'run', join(repositoryRoot, 'src', 'cli.ts'), 'list'],
+			['bun', 'run', join(repositoryRoot, 'src', 'main.ts'), 'list'],
 			{
 				cwd: repositoryRoot,
 				env: {
@@ -394,7 +454,7 @@ describe('argc 13 CLI contract', () => {
 
 			const script = [
 				`import { createClient } from '@celados/argc';`,
-				`import { router } from ${JSON.stringify(join(repositoryRoot, 'src', 'router.ts'))};`,
+				`import { router } from ${JSON.stringify(join(repositoryRoot, 'test', 'support', 'router.ts'))};`,
 				`process.chdir(${JSON.stringify(project)});`,
 				`const client = createClient(router);`,
 				`const res = await client.update({ concurrency: 1, progress: false });`,
@@ -433,8 +493,15 @@ describe('argc 13 CLI contract', () => {
 					HOME: root,
 				},
 			)
-			expect(result.exitCode).not.toBe(0)
-			expect(result.stderr).toContain('Unsupported repository format')
+			expect(result.exitCode).toBe(1)
+			expect(Bun.YAML.parse(result.stderr)).toMatchObject({
+				$skill: {
+					error: {
+						code: 'RUNTIME_ERROR',
+						message: expect.stringContaining('Unsupported repository format'),
+					},
+				},
+			})
 		} finally {
 			await rm(root, { recursive: true, force: true })
 		}

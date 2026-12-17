@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { dirname } from 'node:path'
+import * as v from 'valibot'
 
 import type { RemoveInput } from '../types'
 
@@ -28,6 +29,7 @@ import { searchableMultiselect } from '../lib/prompt'
 import { parseRepoRef } from '../lib/repo-ref'
 import { formatManifestSkillId } from '../lib/skill-ref'
 import { resolveSourceTarget } from '../lib/source-ref'
+import { scoped } from './shared'
 
 type RemovePrompt = (options: {
 	message: string
@@ -189,3 +191,15 @@ async function selectInstalledSkillRefs(
 
 	return [...response]
 }
+
+export default scoped.command(
+	{
+		description:
+			'Remove installed GitHub repositories and skills; global repo removal also purges cache and favorites',
+		visibility: 'fold',
+		input: v.object({
+			repo: v.optional(v.array(v.string()), []),
+		}),
+	},
+	({ input }) => runRemove({ input }),
+)
