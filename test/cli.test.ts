@@ -205,20 +205,41 @@ describe('argc 15 CLI contract', () => {
 				'example.repo.owner',
 				'SKILL.md',
 			)
-			for (const [args, files] of [
-				[['list'], [globalFile, localFile]],
-				[['list', '--scope', 'local'], [localFile]],
-				[['list', '--scope', 'global'], [globalFile]],
-				[['list', "{ scope: 'global' }"], [globalFile]],
+			for (const [args, expected] of [
+				[
+					['list'],
+					[
+						{ id: 'gh:owner/repo/example', scope: 'global', file: globalFile },
+						{ id: 'gh:owner/repo/example', scope: 'local', file: localFile },
+					],
+				],
+				[
+					['list', '--scope', 'local'],
+					[{ id: 'gh:owner/repo/example', scope: 'local', file: localFile }],
+				],
+				[
+					['list', '--scope', 'global'],
+					[{ id: 'gh:owner/repo/example', scope: 'global', file: globalFile }],
+				],
+				[
+					['list', "{ scope: 'global' }"],
+					[{ id: 'gh:owner/repo/example', scope: 'global', file: globalFile }],
+				],
 			] as const) {
 				const result = await runSkill([...args], project, { HOME: home })
 				expect(result.exitCode).toBe(0)
 				expect(result.stderr).toBe('')
 				expect(Bun.YAML.parse(result.stdout)).toEqual({
-					skills: files.map((file) => ({ file, description: 'Example skill' })),
-					summary: { count: files.length, estimatedTokens: 6 * files.length },
+					skills: expected.map((entry) => ({
+						...entry,
+						description: 'Example skill',
+					})),
+					summary: {
+						count: expected.length,
+						estimatedTokens: 6 * expected.length,
+					},
 				})
-				for (const file of files) {
+				for (const { file } of expected) {
 					expect(await readFile(file, 'utf8')).toBe(content)
 				}
 			}
@@ -265,14 +286,21 @@ describe('argc 15 CLI contract', () => {
 				expect(result.exitCode).toBe(0)
 				expect(result.stderr).toBe('')
 				return Bun.YAML.parse(result.stdout) as {
-					skills: { file: string; description: string }[]
+					skills: {
+						id: string
+						scope: string
+						file: string
+						description: string
+					}[]
 					problems?: { file: string; problem: string; fix: string }[]
 					summary: { count: number; estimatedTokens: number }
 				}
 			}
 			await writeFile(file, `---\nname: router\ndescription: ${valid}\n---\n`)
 			expect(await list()).toEqual({
-				skills: [{ file, description: valid }],
+				skills: [
+					{ id: 'owner/repo', scope: 'local', file, description: valid },
+				],
 				summary: { count: 1, estimatedTokens: mapTokens },
 			})
 			expect(await list('global')).toEqual({
@@ -294,7 +322,12 @@ describe('argc 15 CLI contract', () => {
 				estimatedTokens: mapTokens + 6,
 			})
 			await writeFile(file, '---\nname: [broken\n---\n')
-			expect((await list()).skills).toContainEqual({ file, description: '' })
+			expect((await list()).skills).toContainEqual({
+				id: 'owner/repo',
+				scope: 'local',
+				file,
+				description: '',
+			})
 			await rm(file)
 			expect((await list()).summary).toEqual({
 				count: 1,
@@ -326,7 +359,12 @@ describe('argc 15 CLI contract', () => {
 			)
 			const legacy = await list('global')
 			expect(legacy.skills).toEqual([
-				{ file: join(globalMap, 'SKILL.md'), description: 'Legacy intent' },
+				{
+					id: 'owner/repo',
+					scope: 'global',
+					file: join(globalMap, 'SKILL.md'),
+					description: 'Legacy intent',
+				},
 			])
 			expect(legacy.problems).toHaveLength(1)
 			expect(legacy.problems![0]!.problem).toContain('missing')
@@ -497,7 +535,7 @@ describe('argc 15 CLI contract', () => {
 			expect(Bun.YAML.parse(result.stderr)).toMatchObject({
 				$skill: {
 					error: {
-						code: 'RUNTIME_ERROR',
+						code: 'INVALID_REPO',
 						message: expect.stringContaining('Unsupported repository format'),
 					},
 				},

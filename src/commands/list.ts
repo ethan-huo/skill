@@ -30,6 +30,8 @@ export async function runList(args: { input: ListInput }) {
 	)
 	return {
 		skills: skills.map((skill) => ({
+			id: skill.id,
+			scope: skill.scope,
 			file: resolve(skill.installRoot, 'SKILL.md'),
 			description: skill.description,
 		})),

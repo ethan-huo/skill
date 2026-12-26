@@ -10,7 +10,7 @@ Read the section for your task, then only that slice: `skill @doc.peek 'commands
 
 ## Choosing what to install
 
-- Read the project first: stack, runtime, framework, and what `.agents/skills` already holds. `list` returns each installed skill's `file` path; read it before installing a duplicate.
+- Read the project first: stack, runtime, framework, and what `.agents/skills` already holds. `list` returns each installed skill's `id`, `scope`, and `file` path; read it before installing a duplicate, and pass its `id` to `remove`.
 - Start from the user's favorites (`favorite.list`), not search. Pick a small relevant set.
 - `find` only when favorites don't cover the task, the user asks to browse, or you need a candidate to propose for favoriting.
 

@@ -1,11 +1,13 @@
 import type { FavoriteRef, RepoRef, RepoSkillTarget } from '../types'
 
+import { SkillError } from './errors'
+
 const GITHUB_HOST = 'github.com'
 
 export function parseRepoRef(raw: string): RepoRef {
 	const value = raw.trim()
 	if (!value) {
-		throw new Error('Repository cannot be empty.')
+		throw new SkillError('INVALID_REPO', 'Repository cannot be empty.')
 	}
 
 	const httpMatch = parseHttpRepo(value)
@@ -23,7 +25,8 @@ export function parseRepoRef(raw: string): RepoRef {
 		return shortMatch
 	}
 
-	throw new Error(
+	throw new SkillError(
+		'INVALID_REPO',
 		'Unsupported repository format. Use owner/repo, https://github.com/owner/repo, or git@github.com:owner/repo.git.',
 	)
 }
@@ -31,7 +34,7 @@ export function parseRepoRef(raw: string): RepoRef {
 export function parseRepoSkillTarget(raw: string): RepoSkillTarget {
 	const value = raw.trim()
 	if (!value) {
-		throw new Error('Repository cannot be empty.')
+		throw new SkillError('INVALID_REPO', 'Repository cannot be empty.')
 	}
 
 	const skillMatch = parseShortSkillRef(value)
@@ -53,7 +56,7 @@ export function parseRepoSkillTarget(raw: string): RepoSkillTarget {
 export function parseFavoriteRef(raw: string): FavoriteRef {
 	const value = raw.trim()
 	if (!value) {
-		throw new Error('Favorite ref cannot be empty.')
+		throw new SkillError('INVALID_REPO', 'Favorite ref cannot be empty.')
 	}
 
 	const skillMatch = parseShortSkillRef(value)
@@ -73,7 +76,8 @@ export function parseFavoriteRef(raw: string): FavoriteRef {
 
 	const repoMatch = parseShortRepo(value)
 	if (!repoMatch) {
-		throw new Error(
+		throw new SkillError(
+			'INVALID_REPO',
 			'Favorite ref must use owner/repo or owner/repo/skill format.',
 		)
 	}
@@ -95,7 +99,10 @@ function parseHttpRepo(value: string): RepoRef | null {
 	}
 
 	if (url.hostname !== GITHUB_HOST) {
-		throw new Error('Only github.com repositories are supported right now.')
+		throw new SkillError(
+			'INVALID_REPO',
+			'Only github.com repositories are supported right now.',
+		)
 	}
 
 	const segments = url.pathname
@@ -104,11 +111,15 @@ function parseHttpRepo(value: string): RepoRef | null {
 		.filter(Boolean)
 
 	if (segments.length < 2) {
-		throw new Error('GitHub repository URLs must include owner and repo.')
+		throw new SkillError(
+			'INVALID_REPO',
+			'GitHub repository URLs must include owner and repo.',
+		)
 	}
 
 	if (segments.length > 2) {
-		throw new Error(
+		throw new SkillError(
+			'INVALID_REPO',
 			'GitHub repository URLs must point to the repository root. Use owner/repo/skill shorthand to target a specific skill.',
 		)
 	}
@@ -175,7 +186,7 @@ function parseShortSkillRef(
 
 function assertSafeSegment(value: string, label: string): string {
 	if (value === '.' || value === '..') {
-		throw new Error(`${label} cannot be "." or "..".`)
+		throw new SkillError('INVALID_REPO', `${label} cannot be "." or "..".`)
 	}
 
 	return value

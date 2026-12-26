@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import type { InstallInput } from '../types'
 
 import { installRepoSkills } from '../lib/add-skills'
+import { SkillError } from '../lib/errors'
 import {
 	installProjectRepoMap,
 	restoreGlobalSkills,
@@ -16,15 +17,24 @@ import { scoped } from './shared'
 export async function runInstall(args: { input: InstallInput }) {
 	const input = args.input
 	if (input.map && input.repo.length === 0) {
-		throw new Error('Install --map requires a repository ref.')
+		throw new SkillError(
+			'INVALID_OPTIONS',
+			'Install with map: true requires a repository ref.',
+		)
 	}
 
 	if (input.global && input.map) {
-		throw new Error('Install --global does not support --map.')
+		throw new SkillError(
+			'INVALID_OPTIONS',
+			'Install with global: true does not support map: true.',
+		)
 	}
 
 	if (input.description && !input.map) {
-		throw new Error('Install --description only applies to --map.')
+		throw new SkillError(
+			'INVALID_OPTIONS',
+			'Install description only applies when map: true.',
+		)
 	}
 
 	if (input.repo.length === 0) {
@@ -32,8 +42,9 @@ export async function runInstall(args: { input: InstallInput }) {
 	}
 
 	if (input.repo.length > 1) {
-		throw new Error(
-			'Install accepts at most one repository ref. Use --skills for multiple skills.',
+		throw new SkillError(
+			'INVALID_OPTIONS',
+			'Install accepts at most one repository ref. Use skills to select multiple skills.',
 		)
 	}
 
@@ -44,8 +55,9 @@ export async function runInstall(args: { input: InstallInput }) {
 			target.sourcePath ||
 			normalizeSelectors(input.skills).length > 0
 		) {
-			throw new Error(
-				'Install --map accepts a repository ref only; do not pass a skill selector.',
+			throw new SkillError(
+				'INVALID_OPTIONS',
+				'Install with map: true accepts a repository ref only; do not pass a skill selector.',
 			)
 		}
 
@@ -122,8 +134,9 @@ function normalizeSelectors(value: string, shorthandSkill?: string) {
 		return explicitSelectors
 	}
 
-	throw new Error(
-		`Conflicting skill selectors: repo shorthand requested "${shorthandSkill}" but --skills provided "${value}".`,
+	throw new SkillError(
+		'INVALID_OPTIONS',
+		`Conflicting skill selectors: repo shorthand requested "${shorthandSkill}" but skills provided "${value}".`,
 	)
 }
 

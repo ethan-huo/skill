@@ -2,6 +2,7 @@ import { fmt } from '@celados/argc/terminal'
 
 import type { FavoriteRef, FavoriteRemoveInput } from '../../types'
 
+import { SkillError } from '../../lib/errors'
 import { listFavorites, removeFavorites } from '../../lib/favorites'
 import { searchableMultiselect } from '../../lib/prompt'
 
@@ -49,7 +50,8 @@ export async function runFavoriteRemove(
 		return result
 	}
 
-	throw new Error(
+	throw new SkillError(
+		'FAVORITE_NOT_FOUND',
 		`Some favorites were not found: ${result.missing.map((favorite) => favorite.id).join(', ')}`,
 	)
 }
@@ -73,8 +75,9 @@ async function selectFavoriteRefsForRemoval(
 	}
 
 	if (!isTty()) {
-		throw new Error(
-			'Interactive favorite removal requires a TTY or explicit refs, e.g.: skill favorite remove owner/repo owner/repo/skill',
+		throw new SkillError(
+			'TTY_REQUIRED',
+			`Interactive favorite removal requires a TTY or explicit refs, e.g.: skill favorite.remove "{ ids: ['owner/repo', 'owner/repo/skill'] }"`,
 		)
 	}
 

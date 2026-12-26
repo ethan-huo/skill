@@ -81,6 +81,6 @@ describe('map description', () => {
 					description: good,
 				},
 			}),
-		).rejects.toThrow('Install --description only applies to --map.')
+		).rejects.toThrow('Install description only applies when map: true.')
 	})
 })

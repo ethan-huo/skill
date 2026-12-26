@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import type { AddInput } from '../types'
 
 import { installRepoSkills } from '../lib/add-skills'
+import { SkillError } from '../lib/errors'
 import { formatGitHubSkillId } from '../lib/skill-ref'
 import { parseSkillSelectors } from '../lib/skill-selector'
 import { resolveSourceTarget } from '../lib/source-ref'
@@ -60,8 +61,9 @@ function normalizeSelectors(value: string, shorthandSkill?: string) {
 		return explicitSelectors
 	}
 
-	throw new Error(
-		`Conflicting skill selectors: repo shorthand requested "${shorthandSkill}" but --skills provided "${value}".`,
+	throw new SkillError(
+		'INVALID_OPTIONS',
+		`Conflicting skill selectors: repo shorthand requested "${shorthandSkill}" but skills provided "${value}".`,
 	)
 }
 

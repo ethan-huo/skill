@@ -1,5 +1,7 @@
 import type { RepoRef } from '../types'
 
+import { SkillError } from './errors'
+
 // Agent Skills spec limit for frontmatter descriptions.
 const MAP_DESCRIPTION_MAX_LENGTH = 1024
 const MAP_DESCRIPTION_MIN_LENGTH = 60
@@ -34,9 +36,10 @@ export function checkMapDescription(value: string): string | undefined {
 	return undefined
 }
 
-class MapDescriptionError extends Error {
+class MapDescriptionError extends SkillError {
 	constructor(repo: RepoRef, problem: string) {
 		super(
+			'INVALID_MAP_DESCRIPTION',
 			[
 				`Repo map for ${repo.display}: ${problem}.`,
 				'A map description must be written by you from the repo\'s real contents: what the skills do, then "Use when …" with the situations that should trigger it. It is never derived from GitHub, skill names, or upstream descriptions.',

@@ -28,7 +28,7 @@ export default group(
 			{
 				description: 'Remove favorite repository or skill refs',
 				input: v.object({
-					ids: v.array(v.string()),
+					ids: v.optional(v.array(v.string()), []),
 				}),
 			},
 			({ input }) => runFavoriteRemove({ input }),

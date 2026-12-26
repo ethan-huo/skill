@@ -1,6 +1,7 @@
 import type { FavoriteInstallInput } from '../../types'
 
 import { installRepoSkills } from '../../lib/add-skills'
+import { SkillError } from '../../lib/errors'
 import { groupFavoritesForInstall } from '../../lib/favorite-groups'
 import { listFavorites } from '../../lib/favorites'
 import { searchableMultiselect } from '../../lib/prompt'
@@ -17,8 +18,9 @@ export async function runFavoriteInstall(args: {
 	if (ids.length > 0) {
 		const { matched, unmatched } = resolveFavoriteRefs(favorites, ids)
 		if (unmatched.length > 0) {
-			throw new Error(
-				`The following ids were not found in your favorites: ${unmatched.join(', ')}\nRun \`skill favorite list\` to see available favorites.`,
+			throw new SkillError(
+				'FAVORITE_NOT_FOUND',
+				`The following ids were not found in your favorites: ${unmatched.join(', ')}\nRun \`skill favorite.list\` to see available favorites.`,
 			)
 		}
 		selectedFavorites = matched
@@ -43,8 +45,9 @@ export async function runFavoriteInstall(args: {
 			selectedIds.has(favorite.id),
 		)
 	} else {
-		throw new Error(
-			'No ids provided and stdin is not a TTY. Pass favorite ids directly, e.g.: skill favorite install owner/repo owner/repo/skill',
+		throw new SkillError(
+			'TTY_REQUIRED',
+			`No ids provided and stdin is not a TTY. Pass favorite ids directly, e.g.: skill favorite.install "{ ids: ['owner/repo', 'owner/repo/skill'] }"`,
 		)
 	}
 

@@ -4,6 +4,7 @@ import * as v from 'valibot'
 
 import type { RemoveInput } from '../types'
 
+import { SkillError } from '../lib/errors'
 import { removeFavoritesForRepo } from '../lib/favorites'
 import {
 	pruneEmptyParents,
@@ -68,7 +69,10 @@ async function removeRef(ref: string, global: boolean) {
 	)
 	const target = installedRef ? null : resolveSourceTarget(ref)
 	if (target?.sourcePath) {
-		throw new Error(`Nothing installed with skill ID ${ref}`)
+		throw new SkillError(
+			'NOT_INSTALLED',
+			`Nothing installed with skill ID ${ref}`,
+		)
 	}
 	const repo = installedRef ? parseRepoRef(installedRef.repo) : target!.repo
 	const skill = installedRef ? installedRef.id : target!.skill
@@ -98,7 +102,7 @@ async function removeRef(ref: string, global: boolean) {
 		global && !skill ? await removeFavoritesForRepo(repo) : []
 
 	if (!removed && !removedManifest && removedFavorites.length === 0) {
-		throw new Error(`Nothing installed at ${targetPath}`)
+		throw new SkillError('NOT_INSTALLED', `Nothing installed at ${targetPath}`)
 	}
 
 	await pruneEmptyParents(dirname(targetPath), skillsBaseDir)
@@ -177,7 +181,10 @@ async function selectInstalledSkillRefs(
 		services.isTty ??
 		(() => Boolean(process.stdin.isTTY && process.stdout.isTTY))
 	if (!isTty()) {
-		throw new Error('Interactive remove requires a TTY or explicit refs.')
+		throw new SkillError(
+			'TTY_REQUIRED',
+			'Interactive remove requires a TTY or explicit refs.',
+		)
 	}
 
 	const selectMany =

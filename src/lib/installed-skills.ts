@@ -45,7 +45,7 @@ export async function listInstalledSkills(
 // Keep routers out of the individual-skill inventory used by install and remove.
 type InstalledMap = Pick<
 	InstalledSkill,
-	'name' | 'description' | 'scope' | 'installRoot'
+	'id' | 'name' | 'description' | 'scope' | 'installRoot'
 > & {
 	// Set when the manifest or SKILL.md lacks a description that can route.
 	problem?: string
@@ -72,6 +72,7 @@ export async function listInstalledMaps(cwd: string): Promise<InstalledMap[]> {
 				checkMapDescription(item.description ?? '') ??
 				checkMapDescription(metadata.description)
 			maps.push({
+				id: item.repo,
 				...metadata,
 				scope,
 				installRoot,

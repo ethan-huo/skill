@@ -21,6 +21,9 @@ function normalizeAliases(argv: string[]): string[] {
 	return argv
 		.filter((arg) => arg !== '--no-color')
 		.map((arg) => {
+			if (arg === '-h') {
+				return '--help'
+			}
 			if (arg === '-g') {
 				return '--global'
 			}
@@ -49,7 +52,7 @@ function normalizeVariadicPositionals(argv: string[]): string[] {
 	const result = [command]
 	for (let index = 1; index < argv.length; index++) {
 		const token = argv[index]!
-		if (!token.startsWith('--')) {
+		if (!token.startsWith('-')) {
 			result.push(`--${spec.field}`, token)
 			continue
 		}
