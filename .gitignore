@@ -4,3 +4,4 @@ dist
 
 .npmrc
 .claude/worktrees/
+.fallow/
